@@ -1,26 +1,21 @@
 import { Canvas } from '@react-three/fiber'
-import { WebGPURenderer, type WebGPURendererParameters } from 'three/webgpu'
+import { Experience } from './scene/Experience.tsx'
+import { createRenderer } from './three/createRenderer.ts' 
+import { CAMERA_FOV, CAMERA_POSITION } from './config.ts'
+
+
 
 export function App() {
   return (
     <Canvas
-      gl={async (defaultProps) => {
-        const renderer = new WebGPURenderer({
-          ...(defaultProps as WebGPURendererParameters),
-          antialias: true,
-        })
-        await renderer.init()
-        return renderer
-      }}
+      gl={createRenderer}
       camera = {{ 
-        position: [0, 0, 4],
-        fov: 45
+        position: CAMERA_POSITION,
+        fov: CAMERA_FOV
       }}
+      dpr={[1, 1.5]}
     >
-      <mesh position = { [0, 0, 0] }>
-        <boxGeometry attach="geometry" args={[1, 1, 1]} />
-        <meshBasicNodeMaterial attach="material" color="#e06b6b" />
-      </mesh>
+      <Experience/>
     </Canvas>
   )
 }
