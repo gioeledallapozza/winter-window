@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { Experience } from './scene/Experience.tsx'
 import { createRenderer } from './three/createRenderer.ts' 
-import { CAMERA_FOV, CAMERA_POSITION } from './config.ts'
+import { CAMERA_FOV, EYE_HEIGHT } from './config.ts'
 
 
 
@@ -10,7 +10,7 @@ export function App() {
     <Canvas
       gl={createRenderer}
       camera = {{ 
-        position: CAMERA_POSITION,
+        position: [0, EYE_HEIGHT, 2.78], //2.78 is valid only for aspect of 16:9 so it must be recalculated
         fov: CAMERA_FOV
       }}
       dpr={[1, 1.5]}

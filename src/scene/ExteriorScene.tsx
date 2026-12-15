@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { useMemo } from 'react'
 import { MeshBasicNodeMaterial } from 'three/webgpu'
-import { screenUV, sin, texture, time, vec2 } from 'three/tsl'
+import { screenUV, texture } from 'three/tsl'
+import { EYE_HEIGHT } from '../config'
 
 export function ExteriorScene({ interiorTexture } : { interiorTexture: THREE.Texture}){
     
@@ -13,7 +14,9 @@ export function ExteriorScene({ interiorTexture } : { interiorTexture: THREE.Tex
     
     return(
         <>
-            <mesh material={glassMaterial}><planeGeometry args={[10, 10]} /></mesh>
+            <mesh position={[0, EYE_HEIGHT, 0]} material={glassMaterial}>
+                <planeGeometry args={[10, 10]} />
+            </mesh>
         </>
     )
 }
