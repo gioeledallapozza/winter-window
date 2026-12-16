@@ -39,3 +39,5 @@ export function getCameraDistance(viewportAspect: number){ //accept
     return Math.max(dVertical, dHorizontal)
 
 }
+
+export const MAX_DT = 0.05

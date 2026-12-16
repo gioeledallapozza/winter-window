@@ -62,7 +62,7 @@ export function Experience()
         camera.lookAt(...CAMERA_TARGET)
     }, [camera, viewport.aspect])
     
-    useFrame(() => {
+    useFrame((_, delta) => {
         // There are two different scenes so one doesn't care about the other
         gl.setRenderTarget(interiorRenderTarget)
         gl.render(interiorScene, camera)
@@ -75,7 +75,7 @@ export function Experience()
             curr: screenToGlassUV(stroke.curr, camera, new THREE.Vector2()),
         }))
 
-        condensation.update(gl, glassStrokes)
+        condensation.update(gl, glassStrokes, delta)
         pointers.endFrame()
 
         gl.render(scene, camera)

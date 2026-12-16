@@ -18,3 +18,8 @@ Condensation(resolution, glassAspect): long side = resolution, brush aspect = re
 Input: pointers.ts (native pointer events on the canvas, one track per pointerId, NDC, setPointerCapture, endFrame()) and screenToGlassUV.ts (camera ray → glass plane → UV). Experience converts NDC → glass UV and passes the strokes to the condensation. Wipes only while pressed (mouse and touch).
 StrictMode: accepted. In dev cleanup disposes and then reuses the same object, works because three recreates GPU resources. Our dispose() must never make the object unusable.
 To do: multiple fingers in the shader (MAX_STROKES), brush radius in screen pixels (bigger for touch), regrowth with noise.
+
+### 2026-12-16 Condensation regrowth
+Condensation comes back: increase = vel × dt × (1 − humidity) × (0.3 + 4-neighbor average) × noise, applied before the brush mask. Edges refog first, 3D Perlin noise (uv, slow time) for irregular patches.
+dt from useFrame, clamped with MAX_DT. Not TSL deltaTime: it updates on every render() call (3 per frame), not once per frame.
+To do: 8 neighbors against the rhombus shape, bands near the edges, tune timings (visible in 2-3 s, full in 15-30 s).
