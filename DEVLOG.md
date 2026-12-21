@@ -23,3 +23,26 @@ To do: multiple fingers in the shader (MAX_STROKES), brush radius in screen pixe
 Condensation comes back: increase = vel × dt × (1 − humidity) × (0.3 + 4-neighbor average) × noise, applied before the brush mask. Edges refog first, 3D Perlin noise (uv, slow time) for irregular patches.
 dt from useFrame, clamped with MAX_DT. Not TSL deltaTime: it updates on every render() call (3 per frame), not once per frame.
 To do: 8 neighbors against the rhombus shape, bands near the edges, tune timings (visible in 2-3 s, full in 15-30 s).
+
+### 2026-12-17 Blender room and assets
+Started the room in Blender (room.blend kept outside git): walls, floor, fireplace with grate, logs and ash modelled by me. Downloaded and decimated CC0/CC-BY assets: sofa, console table, chess set, picture frame, wicker basket (Poly Haven), milk and cookies, stocking, wall shelf (Sketchfab). Credits tracked in CREDITS.md.
+To do: christmas tree, garland, textures, window.
+
+### 2026-12-18 Garland, textures and window
+Christmas tree with alpha (MASK) needles and tinsel, lights split by colour so they can blink. Garland built from fir branches with Array on a curve + wire and bulbs with Curve modifier.
+Textures (Poly Haven 2K, Bump only, real displacement broke the edges): wood_floor, painted_plaster_wall, red_bricks_04, old_stone_wall, wooden_panels boiserie up to 1 m, stone_brick_wall outside.
+Window modelled: frame (inset + Solidify 0.10 + Bevel, cream paint over weathered wood), sill, glass with render off. Opening 1.8 × 1.3 m, camera (0, 1.6, 2.425).
+To do: lightmap bake.
+
+### 2026-12-20 Bake preparation
+Scripts outside git in blender/scripts/: prepare_bake.py splits the objects into 3 atlases (Room, Tree, Exterior), creates the second UV "Lightmap", packs the islands and adds the BAKE_TARGET nodes. bake_all.py bakes in background without saving the .blend.
+3 light modes, one lightmap each: ambient (world), fire, tree (bulb emission). Room and Tree are COMBINED (colour × light), Exterior is light only (colour from its texture).
+Helper_FirePoint: empty at the base of the fire, for the flames in three.js.
+
+### 2026-12-21 Lightmaps in the site
+Bake done, export_glb.py (Interior.glb + Exterior.glb, both UVs, extras for the atlas name), lightmaps.py (EXR → sRGB PNG with a scale per image in lightmaps.json) and optimize.sh (gltf-transform explicit steps + toktx UASTC KTX2). Interior 18.9 → 4.1 MB.
+Site: loaders (KTX2 singleton + meshopt), blenderContract.ts as single source of names, Lightmaps class loaded with React use() (module cache: same promise every render), lightNode(atlas) sums ambient/fire/tree × scale × intensity uniform. BakedMaterials: bulbs emissive, alpha masks, one shared material per atlas, Exterior map × light. originalMaterial in userData because StrictMode applies twice.
+Bug: black band on the back wall and Tree atlas almost black. Cause: bake margin 64 px with many objects in one image overwrites the islands baked before (islands are 2-4 px apart). Fix: Blender margin = half the gap + dilate in numpy after the bake. Rule from now on: small preview bake checked in three.js before every full bake.
+FireFlicker (3 sines, squared, stronger near the fire + sway), TreeBlink (sine), flames: TSL planes with additive blending, upward noise, colour gradient, same fire uniform as the light.
+4096 test: much more detail (lightmap contains the colour). Full 4096 / 128 samples bake overnight.
+To do: glass realism (blur behind the condensation, drops, reflection), lightmap resolution per device, bulb intensity.
