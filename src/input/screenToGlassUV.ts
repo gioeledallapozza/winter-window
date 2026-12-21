@@ -1,8 +1,9 @@
 import * as THREE from 'three'
-import { EYE_HEIGHT, WINDOW_SIZE } from '../config'
+import { EYE_HEIGHT } from '../config/camera.ts'
+import { GLASS_Z, WINDOW_SIZE } from '../config/window.ts'
 
 // The glass is a plane at z = 0, facing the camera (+z), centered at (0, EYE_HEIGHT)
-const glassPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
+const glassPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -GLASS_Z) //z + constant = 0, so z = -constant:
 
 // Reused on every call: no allocations per frame
 const raycaster = new THREE.Raycaster()

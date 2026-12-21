@@ -1,9 +1,8 @@
 import { Canvas } from '@react-three/fiber'
 import { Experience } from './scene/Experience.tsx'
 import { createRenderer } from './three/createRenderer.ts' 
-import { CAMERA_FOV, EYE_HEIGHT } from './config.ts'
-
-
+import { CAMERA_FOV, EYE_HEIGHT } from './config/camera.ts'
+import { Suspense } from 'react'
 
 export function App() {
   return (
@@ -15,7 +14,10 @@ export function App() {
       }}
       dpr={[1, 1.5]}
     >
-      <Experience/>
+      {/* To make a laoder */}
+      <Suspense fallback={null}> 
+        <Experience/>
+      </Suspense>
     </Canvas>
   )
 }

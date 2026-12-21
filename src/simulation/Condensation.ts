@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { clamp, dot, float, Fn, length, max, smoothstep, uniform, uv, vec2, vec4, mx_noise_float, vec3 } from 'three/tsl'
 import { NodeMaterial, type TextureNode, type WebGPURenderer } from 'three/webgpu'
 import { PingPong } from './PingPong'
-import { MAX_DT } from '../config'
+import { MAX_DT } from '../config/simulation.ts'
 
 /** A brush segment in glass UV ([0, 1] on the glass). */
 export type GlassStroke = {
