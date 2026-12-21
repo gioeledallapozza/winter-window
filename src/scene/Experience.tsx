@@ -1,13 +1,16 @@
 import * as THREE from 'three'
 import { useEffect, useMemo } from 'react'
-import { InteriorScene } from './InteriorScene.tsx'
-import { ExteriorScene } from './ExteriorScene.tsx'
 import { useFrame, useThree } from '@react-three/fiber'
-import { CAMERA_TARGET, EYE_HEIGHT, getCameraDistance, WINDOW_SIZE } from '../config.ts'
+import { type WebGPURenderer } from 'three/webgpu'
+import { InteriorScene } from './interior/InteriorScene.tsx'
+import { ExteriorScene } from './exterior/ExteriorScene.tsx'
 import { Condensation, type GlassStroke } from '../simulation/Condensation.ts'
 import { Pointers } from '../input/pointers.ts'
 import { screenToGlassUV } from '../input/screenToGlassUV.ts'
-import { type WebGPURenderer } from 'three/webgpu'
+import { getCameraDistance  } from '../camera/cameraFraming.ts'
+import { InteriorPass } from '../render/InteriorPass.ts'
+import { CAMERA_TARGET, EYE_HEIGHT } from '../config/camera.ts'
+import { WINDOW_SIZE } from '../config/window.ts'
 
 export function Experience()
 {
@@ -38,21 +41,18 @@ export function Experience()
     // (that after we will use as a texture for the glass)
     const interiorScene = useMemo(() => new THREE.Scene(), [])
 
-    // Create the render target to render the interior scene on
-    const interiorRenderTarget = useMemo(() => {
-        // Created once at 1x1: the real size is set by the useEffect below (and on every resize)
-        return new THREE.RenderTarget(1, 1)
-    }, [])
-
-    // When the dimension changes update the rendertarget
+    const interiorPass = useMemo(() => new InteriorPass(), [])
+    
+    // Resize event: When the dimension changes update the rendertarget
     useEffect(() => {
-        interiorRenderTarget.setSize(size.width * viewport.dpr, size.height * viewport.dpr)
-    }, [interiorRenderTarget, size, viewport])
+         interiorPass.setSize(size.width, size.height, viewport.dpr)
+    }, [interiorPass, size, viewport])
 
-    // Cleanup, only activates when the component dismount
+    // Cleanup
     useEffect(() => {
-        return () => interiorRenderTarget.dispose()
-    }, [interiorRenderTarget])
+        return () => { interiorPass.dispose() }
+    }, [interiorPass])
+
 
     // Update camera settings
     useEffect(() => {
@@ -63,11 +63,7 @@ export function Experience()
     }, [camera, viewport.aspect])
     
     useFrame((_, delta) => {
-        // There are two different scenes so one doesn't care about the other
-        gl.setRenderTarget(interiorRenderTarget)
-        gl.render(interiorScene, camera)
-
-        gl.setRenderTarget(null)
+        interiorPass.render(gl, interiorScene, camera)
 
         // Screen (NDC) → glass UV: Experience is the only place that knows the screen is looking at the glass
         const glassStrokes: GlassStroke[] = pointers.strokes.map((stroke) => ({
@@ -84,7 +80,7 @@ export function Experience()
     return (
         <>
             <InteriorScene scene={interiorScene}/>
-            <ExteriorScene interiorTexture = {interiorRenderTarget.texture} condensation={condensation}/>
+            <ExteriorScene interiorTexture = {interiorPass.texture} condensation={condensation}/>
         </>
     )
 }
