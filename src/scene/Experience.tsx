@@ -7,7 +7,7 @@ import { ExteriorScene } from './exterior/ExteriorScene.tsx'
 import { Condensation, type GlassStroke } from '../simulation/Condensation.ts'
 import { Pointers } from '../input/pointers.ts'
 import { screenToGlassUV } from '../input/screenToGlassUV.ts'
-import { getCameraDistance  } from '../camera/cameraFraming.ts'
+import { getCameraDistance, getCameraFov } from '../camera/cameraFraming.ts'
 import { InteriorPass } from '../render/InteriorPass.ts'
 import { CAMERA_TARGET, EYE_HEIGHT } from '../config/camera.ts'
 import { WINDOW_SIZE } from '../config/window.ts'
@@ -56,10 +56,14 @@ export function Experience()
 
     // Update camera settings
     useEffect(() => {
-        const cameraDistance = getCameraDistance(viewport.aspect)
+        const cameraDistance = getCameraDistance()
 
         camera.position.set(0, EYE_HEIGHT, cameraDistance)
         camera.lookAt(...CAMERA_TARGET)
+
+        const perspectiveCamera = camera as THREE.PerspectiveCamera
+        perspectiveCamera.fov = getCameraFov(viewport.aspect)
+        perspectiveCamera.updateProjectionMatrix()
     }, [camera, viewport.aspect])
     
     useFrame((_, delta) => {

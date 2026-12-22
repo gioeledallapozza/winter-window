@@ -3,28 +3,29 @@ import { CAMERA_FOV } from '../config/camera'
 import { VIEWPORT_FILL_RATIO, WINDOW_SIZE } from '../config/window'
 
 /**
- * gets the camera distance from the window based on the aspect ratio of the device. 
- * use viewport_fill_ratio to decide how much of the screen to cover
+ * Fixed camera distance based on desktop vertical framing.
  */
-export function getCameraDistance(viewportAspect: number){ //accept
-    
+export function getCameraDistance(): number {
     const fovRad = THREE.MathUtils.degToRad(CAMERA_FOV)
     const tanHalfFov = Math.tan(fovRad / 2)
-    
-    // Calculate the distance as if the window were 1.75 tall (1.4 / 0.8).
-    const frustumDesktopHeight = WINDOW_SIZE.height / VIEWPORT_FILL_RATIO.desktop //80%
 
+    const frustumDesktopHeight = WINDOW_SIZE.height / VIEWPORT_FILL_RATIO.desktop
     const dVertical = frustumDesktopHeight / (2 * tanHalfFov)
 
+    return dVertical
+}
 
-    // Calculate the distance as if the window were ~1.05m wide (1 / 0.95)
-    const frustumWidth = WINDOW_SIZE.width / VIEWPORT_FILL_RATIO.mobile //95%
+/**
+ * Calculates the vertical FOV needed so the window always fits horizontally
+ * while keeping the camera at the fixed desktop distance.
+ */
+export function getCameraFov(viewportAspect: number): number {
+    const d = getCameraDistance()
+    const visibleWidth = WINDOW_SIZE.width / VIEWPORT_FILL_RATIO.mobile
 
-    const frustumMobileHeight = frustumWidth / viewportAspect
+    const tanHalfFov = visibleWidth / (2 * d * viewportAspect)
+    const fovRad = 2 * Math.atan(tanHalfFov)
+    const fovDeg = THREE.MathUtils.radToDeg(fovRad)
 
-    const dHorizontal = frustumMobileHeight / (2 * tanHalfFov)
-
-
-    return Math.max(dVertical, dHorizontal)
-
+    return Math.max(CAMERA_FOV, fovDeg)
 }

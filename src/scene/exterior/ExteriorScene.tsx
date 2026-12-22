@@ -1,7 +1,6 @@
 import * as THREE from 'three'
-import { use, useLayoutEffect, useMemo } from 'react'
-import { MeshBasicNodeMaterial, WebGPURenderer } from 'three/webgpu'
-import { mix, screenUV, texture, vec3 } from 'three/tsl'
+import { use, useEffect, useLayoutEffect, useMemo } from 'react'
+import { WebGPURenderer } from 'three/webgpu'
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import type { Condensation } from '../../simulation/Condensation.ts'
 import { EYE_HEIGHT } from '../../config/camera.ts'
@@ -11,6 +10,7 @@ import { configureGLTFLoader } from '../../three/loaders.ts'
 import { ASSETS } from '../../config/assets.ts'
 import { Lightmaps, loadLightmaps } from '../../lighting/Lightmaps.ts'
 import { BakedMaterials } from '../../materials/BakedMaterials.ts'
+import { GlassMaterial } from '../../materials/GlassMaterial.ts'
 
 export function ExteriorScene({ interiorTexture, condensation } : { interiorTexture: THREE.Texture, condensation: Condensation }){
     
@@ -31,23 +31,18 @@ export function ExteriorScene({ interiorTexture, condensation } : { interiorText
         }
     }, [gltf, bakedMaterials])
     
-    const glassMaterial = useMemo(() => { 
-        const mat = new MeshBasicNodeMaterial() 
-        const interiorColor = texture(interiorTexture, screenUV)
-        const condensationColor = vec3(0.85, 0.88, 0.92)
-      
-        // Same node used by the simulation: its value changes on every swap, so the glass always reads the latest state
-        const humidity = condensation.textureNode.r
-
-         mat.colorNode = interiorColor
-        // mat.colorNode = mix(interiorColor, condensationColor, humidity)
-        return mat
+    const glass = useMemo(() => {
+        return new GlassMaterial(interiorTexture, condensation, WINDOW_SIZE.width / WINDOW_SIZE.height)
     }, [interiorTexture, condensation])
+
+    useEffect(() => {
+        return () => glass.dispose()
+    }, [glass])
     
     return(
         <>
             <primitive object={gltf.scene}/>
-            <mesh position={[0, EYE_HEIGHT, GLASS_Z]} material={glassMaterial}>
+            <mesh position={[0, EYE_HEIGHT, GLASS_Z]} material={glass.material}>
                 <planeGeometry args={[WINDOW_SIZE.width, WINDOW_SIZE.height]} />
             </mesh>
         </>

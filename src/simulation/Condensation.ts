@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { clamp, dot, float, Fn, length, max, smoothstep, uniform, uv, vec2, vec4, mx_noise_float, vec3 } from 'three/tsl'
-import { NodeMaterial, type TextureNode, type WebGPURenderer } from 'three/webgpu'
+import { NodeMaterial, type Node, type TextureNode, type WebGPURenderer } from 'three/webgpu'
 import { PingPong } from './PingPong'
 import { MAX_DT } from '../config/simulation.ts'
 
@@ -10,6 +10,24 @@ export type GlassStroke = {
     curr: THREE.Vector2
 }
 
+// Distance from point P to the segment A-B
+const sdSegment = Fn(([p, a, b]: [Node<'vec2'>, Node<'vec2'>, Node<'vec2'>]) => {
+
+    const pa = p.sub(a).toVar() // A --> P vector
+    const ba = b.sub(a).toVar() // Direction and A --> B Segment length
+
+    // Projection of P on the segment A-B (0 = A, 1 = B)
+    const h = clamp(dot(pa, ba).div(max(dot(ba, ba), 0.00001)), 0.0, 1.0)
+
+    // Minimum distance from the segment to point P
+    return length(pa.sub(ba.mul(h)))
+})
+
+/**
+ * Condensation simulation on the glass (ping-pong, one texel = one point of the glass).
+ * - r: humidity, 1 = fogged, 0 = clean
+ * - g: water pushed aside by the finger, 1 = a lot, 0 = none
+ */
 export class Condensation {
     private pingPong: PingPong
     private material: NodeMaterial
@@ -17,17 +35,22 @@ export class Condensation {
     private prevUV = uniform(new THREE.Vector2(-10, -10)) // -10 because UV is [0,1], so the point stays outside the glass
     private currUV = uniform(new THREE.Vector2(-10, -10))
 
-    private radius = uniform(0.06)
-    private aspect = uniform(1)
-    private elapsed = uniform(0)
-    private dt = uniform(0) //delta time
-    private vel = uniform(0.2)
-    private texel = uniform(new THREE.Vector2(0, 0))
-    private numberTexel = uniform(4)
-    private noiseScale = uniform(3)
-    private noiseSpeed = uniform(0.03)
+    private readonly radius = uniform(0.06)
+    private readonly aspect = uniform(1)
+    private readonly elapsed = uniform(0)
+    private readonly dt = uniform(0) // delta time
+    private readonly vel = uniform(0.2)
+    private readonly texel = uniform(new THREE.Vector2(0, 0))
+    private readonly numberTexel = uniform(4)
+    private readonly regrowNoiseScale = uniform(3)
+    private readonly regrowNoiseSpeed = uniform(0.03)
+    private readonly edgeNoiseScale = uniform(15)
+    private readonly edgeNoiseStrength = uniform(0.3)
 
-    // Current humidity (r channel: 1 = fogged, 0 = clean). In other materials use textureNode.sample(uv).
+    private readonly waterDecay = uniform(0.01)
+    private readonly waterAmount = uniform(1)
+
+    // Current state (r = humidity, g = water). In other materials use textureNode.sample(uv).
     get textureNode(): TextureNode {
         return this.pingPong.textureNode
     }
@@ -44,61 +67,24 @@ export class Condensation {
         // The brush uses the real glass proportions, not width / height (rounded): circles stay circles
         this.aspect.value = glassAspect
 
-        // Calculates if the point P (a random pixel in the fragment) 
-        const sdSegment = Fn(([p, a, b]: [any, any, any]) => {
-            
-            const pa = p.sub(a).toVar() // A --> P vector
-            const ba = b.sub(a).toVar() // Direction and A --> B Segment length
-
-            // Projection of the new P-A point in the segment B-A (in %)
-            const h = clamp(dot(pa, ba).div(max(dot(ba, ba), 0.00001)), 0.0, 1.0)
-
-            // gets the minium distance from the segment to point P
-            return length(pa.sub(ba.mul(h)))
-        })
-
         this.material = new NodeMaterial()
         this.material.colorNode = Fn(() => {
-            
-            // Calculate 3 point, p: the current claculate point, A, B the segment points
+            // Glass UV with the aspect corrected, so the brush is round
             const p = uv()
             const scaledP = vec2(p.x.mul(this.aspect), p.y)
-            const a = this.prevUV
-            const scaledA = vec2(a.x.mul(this.aspect), a.y)
-            const b = this.currUV
-            const scaledB = vec2(b.x.mul(this.aspect), b.y)
 
-            const humidity = this.pingPong.textureNode.r // previous state
+            // PREVIOUS STATE
+            const humidity = this.pingPong.textureNode.r
+            const water = this.pingPong.textureNode.g
 
-            const offset = this.texel.mul(this.numberTexel) // calculate the offset (how many texel to move)
-            const neighborUp = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(0, 1)))).r // We read in direction up (0,1) 
-            const neighborDown = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(0, -1)))).r
-            const neighborRight = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(1, 0)))).r
-            const neighborLeft = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(-1, 0)))).r
-            
-            const average = (neighborUp.add(neighborDown).add(neighborRight).add(neighborLeft)).div(4)
+            // BRUSH: 0 where the finger cleans, 1 outside
+            const mask = this.brushMask(scaledP)
 
-            const noiseCoord = vec3(scaledP.mul(this.noiseScale), this.elapsed.mul(this.noiseSpeed))
-            // use scaled P so the aspect is correct a random point is ok.
-            const noise = mx_noise_float(noiseCoord)
-                            .remap(-0.5, 0.5, 0.2, 1)
-                            .clamp(0, 1)
+            // NEW STATE
+            const newHumidity = this.updatedHumidity(humidity, scaledP).mul(mask)
+            const newWater = this.updatedWater(water, humidity, mask)
 
-            // Calculate how much the condense return to normal after dt
-            const increase = this.vel
-                                .mul(this.dt)
-                                .mul(float(1).sub(humidity)) // increase = vel × dt × (1 − humidity)
-                                .mul(average.add(0.3))
-                                .mul(noise)
-                                
-
-            const increasedHumidity = humidity.add(increase).clamp(0, 1)
-
-            const distance = sdSegment(scaledP, scaledA, scaledB)
-            // if it's from 0.03 and 0.06 smoothstep return a smooth nuance (es: 0.2, 0.5)
-            const mask = smoothstep(this.radius.mul(0.5), this.radius, distance)
-
-            return vec4(increasedHumidity.mul(mask), 0.0, 0.0, 1.0)
+            return vec4(newHumidity, newWater, 0.0, 1.0)
         })()
     }
 
@@ -121,11 +107,75 @@ export class Condensation {
     }
 
     clear(renderer: WebGPURenderer) {
-        this.pingPong.clear(renderer, 0xffffff) // white (1) = fogged, black (0) = clean
+        // R: white (1) = fogged, black (0) = clean
+        // G: white (1) = a lot of water, black (0) = no water
+        this.pingPong.clear(renderer, 0xff0000)
     }
 
     dispose() {
         this.pingPong.dispose()
         this.material.dispose()
+    }
+
+    // The finger: 0 where it cleans, 1 outside, with an irregular edge. Must be called inside a Fn (it uses toVar)
+    private brushMask(scaledP: Node<'vec2'>)
+    {
+        const a = this.prevUV
+        const scaledA = vec2(a.x.mul(this.aspect), a.y)
+        const b = this.currUV
+        const scaledB = vec2(b.x.mul(this.aspect), b.y)
+
+        const distance = sdSegment(scaledP, scaledA, scaledB).toVar() // toVar: assign only on variables
+
+        // Irregular edge: a fine noise moves the edge a little in and out
+        distance.addAssign(
+            mx_noise_float(vec3(scaledP.mul(this.edgeNoiseScale), 0))
+            .mul(this.radius.mul(this.edgeNoiseStrength)))
+
+        // Clean up to half the radius, then a soft edge up to the radius
+        return smoothstep(this.radius.mul(0.5), this.radius, distance)
+    }
+
+    // The glass fogs up again: faster where the neighbours are fogged, irregular thanks to a slow noise
+    private updatedHumidity(humidity: Node<'float'>, scaledP: Node<'vec2'>)
+    {
+        const offset = this.texel.mul(this.numberTexel) // how many texels to move
+        const neighborUp = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(0, 1)))).r
+        const neighborDown = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(0, -1)))).r
+        const neighborRight = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(1, 0)))).r
+        const neighborLeft = this.pingPong.textureNode.sample(uv().add(offset.mul(vec2(-1, 0)))).r
+
+        const average = (neighborUp.add(neighborDown).add(neighborRight).add(neighborLeft)).div(4)
+
+        // scaledP so the noise is not stretched
+        const noiseCoord = vec3(scaledP.mul(this.regrowNoiseScale), this.elapsed.mul(this.regrowNoiseSpeed))
+        const noise = mx_noise_float(noiseCoord)
+                        .remap(-0.5, 0.5, 0.2, 1)
+                        .clamp(0, 1)
+
+        // increase = vel × dt × (1 − humidity) × (neighbours + 0.3) × noise
+        const increase = this.vel
+                            .mul(this.dt)
+                            .mul(float(1).sub(humidity))
+                            .mul(average.add(0.3))
+                            .mul(noise)
+
+        return humidity.add(increase).clamp(0, 1)
+    }
+
+    // Water pushed aside by the finger: deposited on the brush edge, removed in the centre, slowly evaporating
+    private updatedWater(water: Node<'float'>, humidity: Node<'float'>, mask: Node<'float'>)
+    {
+        // Edge of the brush: 0 in the centre (mask 0) and outside (mask 1), 1 halfway (mask 0.5)
+        const band = mask.mul(float(1).sub(mask)).mul(4)
+
+        const waterEvaporated = water.mul(this.waterDecay.mul(this.dt))
+
+        // The finger can only push the condensation that was there before this frame:
+        // on glass already cleaned (behind the finger) it deposits nothing
+        const waterDeposit = band.mul(this.waterAmount).mul(humidity)
+
+        // The centre of the brush removes the old water (× mask), the edge deposits the new one
+        return max(water.sub(waterEvaporated).mul(mask), waterDeposit)
     }
 }
