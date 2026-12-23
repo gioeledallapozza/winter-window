@@ -49,6 +49,7 @@ export class Condensation {
 
     private readonly waterDecay = uniform(0.01)
     private readonly waterAmount = uniform(1)
+    private readonly waterSharpness = uniform(7)
 
     // Current state (r = humidity, g = water). In other materials use textureNode.sample(uv).
     get textureNode(): TextureNode {
@@ -167,7 +168,7 @@ export class Condensation {
     private updatedWater(water: Node<'float'>, humidity: Node<'float'>, mask: Node<'float'>)
     {
         // Edge of the brush: 0 in the centre (mask 0) and outside (mask 1), 1 halfway (mask 0.5)
-        const band = mask.mul(float(1).sub(mask)).mul(4)
+        const band = mask.mul(float(1).sub(mask)).mul(4).pow(this.waterSharpness)
 
         const waterEvaporated = water.mul(this.waterDecay.mul(this.dt))
 

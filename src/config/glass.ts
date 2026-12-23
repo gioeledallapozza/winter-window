@@ -18,9 +18,9 @@ export const GLASS = {
   dropDensity: 0.8, // share of EMPTY cells (0.5 = half of the cells have no drop)
   dropRefraction: 0.03, // in screen UV: how much room fits inside a drop
   dropRimDarkness: 0.3,
-  waterStart: 0.45, // below this the water is invisible
-  waterEnd: 0.5, // above this the water ridge is fully visible
-  waterGradientStep: 0.004, // ~2 texels of the 512 simulation
-  waterRefraction: 0.2,
-  waterRimDarkness: 0.3,
+  waterStart: 0.2, // below this the water is invisible
+  waterEnd: 0.6, // above this the water ridge is fully visible
+  waterGradientStep: 0.002, // ~2 texels of the 512 simulation
+  waterRefraction: 0.03,
+  waterRimDarkness: 0.25,
 } as const
