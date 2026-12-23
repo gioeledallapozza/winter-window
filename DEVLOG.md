@@ -57,3 +57,7 @@ Bugs: TSL add/mul never change a node, they return a new one (result lost if not
 Refactoring of GlassMaterial and Condensation into methods (shape / color / composition) done with Claude, logic mine: to declare in the credits.
 Phone (Motorola): smooth. But the fire and the tree are not visible: on a narrow portrait screen the camera moves back to fit the window, and from far away the view through the window narrows on the centre of the room (fill ratio 1.0 is not enough).
 To do: mobile framing (keep the camera distance, widen the FOV), variable drop density, thinner water ridge, commit.
+
+### 2026-12-23 Snow
+created Snow.ts a class that manages a spriteNodeMaterial, has a public Sprite() variable to add it to the scene in exteriorScene.
+The count is depended on the width of the screen so on mobile we lower it. It use instancedIndex to calculating at runtime the number of flakes. 

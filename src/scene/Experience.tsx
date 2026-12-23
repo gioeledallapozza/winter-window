@@ -61,6 +61,7 @@ export function Experience()
         camera.position.set(0, EYE_HEIGHT, cameraDistance)
         camera.lookAt(...CAMERA_TARGET)
 
+        // eslint-disable-next-line react-hooks/immutability
         const perspectiveCamera = camera as THREE.PerspectiveCamera
         perspectiveCamera.fov = getCameraFov(viewport.aspect)
         perspectiveCamera.updateProjectionMatrix()

@@ -11,11 +11,16 @@ import { ASSETS } from '../../config/assets.ts'
 import { Lightmaps, loadLightmaps } from '../../lighting/Lightmaps.ts'
 import { BakedMaterials } from '../../materials/BakedMaterials.ts'
 import { GlassMaterial } from '../../materials/GlassMaterial.ts'
+import { Snow } from '../../snow/Snow.ts'
+import { SNOW } from '../../config/snow.ts'
 
 export function ExteriorScene({ interiorTexture, condensation } : { interiorTexture: THREE.Texture, condensation: Condensation }){
     
     const gl = useThree((state) => state.gl) as unknown as WebGPURenderer
+    const width = useThree((state) => state.size.width) // Width used to calculate how many snowflakes there are 
     const gltf = useLoader(GLTFLoader, ASSETS.exteriorGlb, configureGLTFLoader(gl))
+
+    const snowCount = width < 768 ? SNOW.countMobile : SNOW.countDesktop
 
     const lightmaps: Lightmaps = use(loadLightmaps(gl))
 
@@ -38,6 +43,18 @@ export function ExteriorScene({ interiorTexture, condensation } : { interiorText
     useEffect(() => {
         return () => glass.dispose()
     }, [glass])
+
+    const snow = useMemo(() => {
+        return new Snow(snowCount)   
+    }, [])
+
+    useLayoutEffect(() => {
+        snow.sprite.count = snowCount
+    }, [snow, snowCount])
+
+    useEffect(() => {
+        return () => snow.dispose()
+    }, [snow])
     
     return(
         <>
@@ -45,6 +62,7 @@ export function ExteriorScene({ interiorTexture, condensation } : { interiorText
             <mesh position={[0, EYE_HEIGHT, GLASS_Z]} material={glass.material}>
                 <planeGeometry args={[WINDOW_SIZE.width, WINDOW_SIZE.height]} />
             </mesh>
+            <primitive object={snow.sprite}/>
         </>
     )
 }
