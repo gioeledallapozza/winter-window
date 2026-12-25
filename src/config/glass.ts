@@ -22,5 +22,5 @@ export const GLASS = {
   waterEnd: 0.6, // above this the water ridge is fully visible
   waterGradientStep: 0.002, // ~2 texels of the 512 simulation
   waterRefraction: 0.03,
-  waterRimDarkness: 0.25,
+  waterRimDarkness: 0.25
 } as const

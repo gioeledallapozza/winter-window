@@ -1,9 +1,10 @@
 import * as THREE from 'three'
-import { float, mix, mx_cell_noise_float, length, saturation, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, step, distance, fwidth } from 'three/tsl'
+import { float, mix, mx_cell_noise_float, length, saturation, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, step, distance, fwidth, vec4 } from 'three/tsl'
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu'
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
 import type { Condensation } from '../simulation/Condensation.ts'
 import { GLASS } from '../config/glass.ts'
+import { Frost } from './glass/Frost.ts'
 
 type BlurNode = ReturnType<typeof gaussianBlur>
 
@@ -48,6 +49,8 @@ export class GlassMaterial {
     // three can build the shader more than once, and every build would create new blurs.
     private readonly blurs: BlurNode[]
 
+    private readonly frost: Frost
+
     constructor(interiorTexture: THREE.Texture, condensation: Condensation, glassAspect: number)
     {
         this.aspect.value = glassAspect
@@ -73,10 +76,14 @@ export class GlassMaterial {
         const withDrops = this.withDrops(foggedColor, interiorTexture, fog)
         const withWater = this.withWater(withDrops, interiorTexture, condensation)
 
+        this.frost = new Frost()
+        const blurColor3 = blur3.getTextureNode().sample(screenUV).rgb
+        const withFrost = this.frost.applyFrost(withWater, blurColor3)
+    
         this.material = new MeshBasicNodeMaterial()
-        this.material.colorNode = withWater
+        this.material.colorNode = vec4(withFrost, 1)
     }
-
+    
     // Frees GPU resources only: the object stays usable (StrictMode runs dispose and then reuses it)
     dispose()
     {

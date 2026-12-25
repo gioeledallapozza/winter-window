@@ -42,7 +42,6 @@ Helper_FirePoint: empty at the base of the fire, for the flames in three.js.
 ### 2026-12-21 Lightmaps in the site
 Bake done, export_glb.py (Interior.glb + Exterior.glb, both UVs, extras for the atlas name), lightmaps.py (EXR → sRGB PNG with a scale per image in lightmaps.json) and optimize.sh (gltf-transform explicit steps + toktx UASTC KTX2). Interior 18.9 → 4.1 MB.
 Site: loaders (KTX2 singleton + meshopt), blenderContract.ts as single source of names, Lightmaps class loaded with React use() (module cache: same promise every render), lightNode(atlas) sums ambient/fire/tree × scale × intensity uniform. BakedMaterials: bulbs emissive, alpha masks, one shared material per atlas, Exterior map × light. originalMaterial in userData because StrictMode applies twice.
-Bug: black band on the back wall and Tree atlas almost black. Cause: bake margin 64 px with many objects in one image overwrites the islands baked before (islands are 2-4 px apart). Fix: Blender margin = half the gap + dilate in numpy after the bake. Rule from now on: small preview bake checked in three.js before every full bake.
 FireFlicker (3 sines, squared, stronger near the fire + sway), TreeBlink (sine), flames: TSL planes with additive blending, upward noise, colour gradient, same fire uniform as the light.
 4096 test: much more detail (lightmap contains the colour). Full 4096 / 128 samples bake overnight.
 To do: glass realism (blur behind the condensation, drops, reflection), lightmap resolution per device, bulb intensity.
@@ -53,7 +52,6 @@ Blur under the condensation: pyramid of 3 gaussianBlur nodes, each one blurs the
 GlassMaterial class + config/glass.ts with the starting values of the uniforms. Each gaussianBlur node owns two render targets: created in the constructor (never inside a Fn, three can build the shader more than once) and disposed.
 Micro drops: glass UV with the aspect × cells, floor = cell, fract = position in the cell, mx_cell_noise_float(vec3(cell, seed)) for centre, radius and presence. Radius pow(2.5) (many small, few big) × fog (drops grow while the glass fogs up again). Inside the drop the sharp interior read against toEdge (a small lens, upside down) with a dark rim. 3 layers with non multiple cell counts hide the grid, edge one pixel wide with fwidth.
 Water pushed by the finger: G channel of the simulation. band = mask × (1 − mask) × 4 on the brush edge, deposit × the humidity before the wipe (no water behind the finger, where the glass is already clean), slow evaporation, the brush centre removes the old water. In the glass the gradient of the water (4 samples) bends the sharp interior across the ridge. Brush edge made irregular with a fine noise on the distance.
-Bugs: TSL add/mul never change a node, they return a new one (result lost if not saved). A JS minus in front of a node gives NaN: use negate() or sub(). screenUV.y goes down, uv().y goes up: flip y in the lens. Missing oneMinus() turned every drop cell into a square. Clear colour 0xff0000 (humidity 1, water 0).
 Refactoring of GlassMaterial and Condensation into methods (shape / color / composition) done with Claude, logic mine: to declare in the credits.
 Phone (Motorola): smooth. But the fire and the tree are not visible: on a narrow portrait screen the camera moves back to fit the window, and from far away the view through the window narrows on the centre of the room (fill ratio 1.0 is not enough).
 To do: mobile framing (keep the camera distance, widen the FOV), variable drop density, thinner water ridge, commit.
@@ -61,3 +59,11 @@ To do: mobile framing (keep the camera distance, widen the FOV), variable drop d
 ### 2026-12-23 Snow
 created Snow.ts a class that manages a spriteNodeMaterial, has a public Sprite() variable to add it to the scene in exteriorScene.
 The count is depended on the width of the screen so on mobile we lower it. It use instancedIndex to calculating at runtime the number of flakes. 
+
+### 2026-12-25 Frost
+New Frost class (materials/glass/Frost.ts + config/glass/frost.ts). One "cold" map from the distance to the frame.
+Pattern: ridged noise, 1 − abs(noise × 2) raised to frostSharpness, 4 octaves (each twice finer and half weaker), with a domain warp (the point moved by a slow noise) so the veins bend like feathers instead of random lines. frost = smoothstep(1 − cold, 1 − cold + frostSoftness, pattern): near the frame everything passes, halfway only the veins, in the centre nothing. Plus a thin irregular strip right on the frame.
+Colour: the room light behind it (blur3 × frostBacklight) plus a cold ambient tint, on top of every layer. Cream in front of the fire, grey-blue in front of the dark corners.
+Tried clear ice spots between frost and condensation (sharp room through a wobbly lens with a light rim): not readable, and they took space from the finger wipe. Removed.
+Phone (Motorola): smooth.
+To do: big drops sliding with trails, fresnel reflection, cold tint, commit.

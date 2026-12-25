@@ -49,7 +49,7 @@ export function ExteriorScene({ interiorTexture, condensation } : { interiorText
     }, [])
 
     useLayoutEffect(() => {
-        snow.sprite.count = snowCount
+        snow.setCount(snowCount)
     }, [snow, snowCount])
 
     useEffect(() => {

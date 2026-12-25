@@ -26,6 +26,11 @@ export class Snow
     private readonly colorWarm = uniform(new THREE.Color(...SNOW.colorWarm))
     private readonly warmRadius = uniform(SNOW.warmRadius)
 
+    setCount(count : number)
+    {
+        this.sprite.count = count
+    }
+
     constructor(count: number)
     {
         this.material = new SpriteNodeMaterial()
