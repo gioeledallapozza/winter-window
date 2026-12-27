@@ -13,8 +13,9 @@ import { BakedMaterials } from '../../materials/BakedMaterials.ts'
 import { GlassMaterial } from '../../materials/GlassMaterial.ts'
 import { Snow } from '../../snow/Snow.ts'
 import { SNOW } from '../../config/snow.ts'
+import type { DropSimulation } from '../../simulation/DropSimulation.ts'
 
-export function ExteriorScene({ interiorTexture, condensation } : { interiorTexture: THREE.Texture, condensation: Condensation }){
+export function ExteriorScene({ interiorTexture, condensation, dropSimulation } : { interiorTexture: THREE.Texture, condensation: Condensation, dropSimulation: DropSimulation }){
     
     const gl = useThree((state) => state.gl) as unknown as WebGPURenderer
     const width = useThree((state) => state.size.width) // Width used to calculate how many snowflakes there are 
@@ -37,8 +38,8 @@ export function ExteriorScene({ interiorTexture, condensation } : { interiorText
     }, [gltf, bakedMaterials])
     
     const glass = useMemo(() => {
-        return new GlassMaterial(interiorTexture, condensation, WINDOW_SIZE.width / WINDOW_SIZE.height)
-    }, [interiorTexture, condensation])
+        return new GlassMaterial(interiorTexture, condensation, WINDOW_SIZE.width / WINDOW_SIZE.height, dropSimulation)
+    }, [interiorTexture, condensation, dropSimulation])
 
     useEffect(() => {
         return () => glass.dispose()

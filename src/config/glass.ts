@@ -11,13 +11,6 @@ export const GLASS = {
   desaturation: 0.1,
   fogStart: 0.1,
   fogEnd: 0.7,
-  dropCells: 50, // cells on the glass height (one drop per cell), for the first layer
-  dropLayerScales: [1, 1.37, 1.83], // cells of each layer = dropCells × scale (not multiples, so the grids never line up)
-  dropRadiusMin: 0.06, // in cell units
-  dropRadiusMax: 0.25,
-  dropDensity: 0.8, // share of EMPTY cells (0.5 = half of the cells have no drop)
-  dropRefraction: 0.03, // in screen UV: how much room fits inside a drop
-  dropRimDarkness: 0.3,
   waterStart: 0.2, // below this the water is invisible
   waterEnd: 0.6, // above this the water ridge is fully visible
   waterGradientStep: 0.002, // ~2 texels of the 512 simulation

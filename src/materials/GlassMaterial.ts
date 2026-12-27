@@ -1,10 +1,12 @@
 import * as THREE from 'three'
-import { float, mix, mx_cell_noise_float, length, saturation, screenUV, smoothstep, texture, uniform, uv, vec2, vec3, step, distance, fwidth, vec4 } from 'three/tsl'
+import { float, length, mix, saturation, screenUV, smoothstep, texture, uniform, uv, vec2, vec4 } from 'three/tsl'
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu'
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
 import type { Condensation } from '../simulation/Condensation.ts'
 import { GLASS } from '../config/glass.ts'
+import { Drops } from './glass/Drops.ts'
 import { Frost } from './glass/Frost.ts'
+import type { DropSimulation } from '../simulation/DropSimulation.ts'
 
 type BlurNode = ReturnType<typeof gaussianBlur>
 
@@ -13,8 +15,9 @@ type BlurNode = ReturnType<typeof gaussianBlur>
  *
  * Layers, from back to front (each one is drawn over the previous one):
  * 1. fog: the interior blurred, glowing and veiled by the condensation
- * 2. micro drops: tiny lenses in the fog, showing the sharp interior upside down
+ * 2. drops: micro drops and sliding drops acting as tiny lenses over the fog
  * 3. water: the ridge of water pushed aside by the finger, a long lens along the wipe edge
+ * 4. frost: ice crystals growing from the window frame and mullions
  *
  * Every effect has a "shape" method (where it is) and a "color" method (what it shows).
  */
@@ -29,32 +32,22 @@ export class GlassMaterial {
     public readonly fogStart = uniform(GLASS.fogStart)
     public readonly fogEnd = uniform(GLASS.fogEnd)
 
-    public readonly dropCells = uniform(GLASS.dropCells)
-    public readonly dropRadiusMin = uniform(GLASS.dropRadiusMin)
-    public readonly dropRadiusMax = uniform(GLASS.dropRadiusMax)
-    public readonly dropDensity = uniform(GLASS.dropDensity)
-    public readonly dropRefraction = uniform(GLASS.dropRefraction)
-    public readonly dropRimDarkness = uniform(GLASS.dropRimDarkness)
-
     public readonly waterStart = uniform(GLASS.waterStart)
     public readonly waterEnd = uniform(GLASS.waterEnd)
     public readonly waterGradientStep = uniform(GLASS.waterGradientStep)
     public readonly waterRefraction = uniform(GLASS.waterRefraction)
     public readonly waterRimDarkness = uniform(GLASS.waterRimDarkness)
 
-    private readonly aspect = uniform(1)
-
     // Each gaussianBlur node owns two render targets that must be disposed.
     // They are created here in the constructor, never inside a node function (Fn):
     // three can build the shader more than once, and every build would create new blurs.
     private readonly blurs: BlurNode[]
 
+    public readonly drops: Drops
     private readonly frost: Frost
 
-    constructor(interiorTexture: THREE.Texture, condensation: Condensation, glassAspect: number)
+    constructor(interiorTexture: THREE.Texture, condensation: Condensation, glassAspect: number, dropSimulation: DropSimulation)
     {
-        this.aspect.value = glassAspect
-
         // Blur pyramid: each level blurs the previous one at half resolution
         const level0 = texture(interiorTexture) // no screenUV here: the blur reads it with its own fullscreen quad
         const blurOptions = { resolutionScale: GLASS.blurResolutionScale }
@@ -73,7 +66,10 @@ export class GlassMaterial {
 
         // LAYERS, from back to front
         const foggedColor = this.foggedColor(interiorTexture, fog)
-        const withDrops = this.withDrops(foggedColor, interiorTexture, fog)
+
+        this.drops = new Drops(glassAspect, dropSimulation)
+        const withDrops = this.drops.applyDrops(foggedColor, interiorTexture, fog)
+
         const withWater = this.withWater(withDrops, interiorTexture, condensation)
 
         this.frost = new Frost()
@@ -131,75 +127,7 @@ export class GlassMaterial {
     }
 
     //
-    // 2. MICRO DROPS
-    //
-
-    // Draws the drop layers over the color. Layers with different (non multiple) cell counts hide the grid
-    private withDrops(color: Node<'vec3'>, interiorTexture: THREE.Texture, fog: Node<'float'>)
-    {
-        const layer1 = this.dropLayer(this.dropCells.mul(GLASS.dropLayerScales[0]), float(0), fog)
-        const layer2 = this.dropLayer(this.dropCells.mul(GLASS.dropLayerScales[1]), float(1), fog)
-        const layer3 = this.dropLayer(this.dropCells.mul(GLASS.dropLayerScales[2]), float(2), fog)
-
-        const withLayer1 = mix(color, this.dropColor(interiorTexture, layer1.toEdge), layer1.mask)
-        const withLayer2 = mix(withLayer1, this.dropColor(interiorTexture, layer2.toEdge), layer2.mask)
-        const withLayer3 = mix(withLayer2, this.dropColor(interiorTexture, layer3.toEdge), layer3.mask)
-
-        return withLayer3
-    }
-
-    // Shape: one drop per cell. Returns its mask (1 inside the drop) and toEdge (see below)
-    private dropLayer(dropCells: Node<'float'>, seed: Node<'float'>, fog: Node<'float'>)
-    {
-        const p = this.glassUV().mul(dropCells)
-        const cell = p.floor() // round down: in which cell you are
-        const local = p.fract() // keep only the decimals: where you are inside the cell (0 to 1)
-
-        // The cell index is the seed of the random values; the third coordinate says which value
-        // (× 10 so the layers never share a value)
-        const s = seed.mul(10)
-
-        // Radius of the drop, in cell units (0.5 = touches the cell borders).
-        // pow: many small drops, few big ones
-        const radiusNoise = mx_cell_noise_float(vec3(cell, s.add(3))).pow(2.5)
-        const baseRadius = mix(this.dropRadiusMin, this.dropRadiusMax, radiusNoise)
-        const dropRadius = baseRadius.mul(fog) // drops grow while the glass fogs up again
-
-        const dropCenter = vec2(
-            mx_cell_noise_float(vec3(cell, s.add(1))),
-            mx_cell_noise_float(vec3(cell, s.add(2)))
-        ).remap(0, 1, this.dropRadiusMax, float(1).sub(this.dropRadiusMax)) // keeps the drop inside the cell
-
-        const dropDistance = distance(local, dropCenter)
-
-        // 1 inside, 0 outside, with an edge exactly one pixel wide (fwidth = how much the distance changes per pixel)
-        const dropMask = smoothstep(dropRadius.sub(fwidth(dropDistance)), dropRadius, dropDistance).oneMinus()
-
-        const dropPresence = step(this.dropDensity, mx_cell_noise_float(vec3(cell, s.add(4)))) // 0 or 1
-
-        // Vector from the drop centre to this pixel, divided by the radius:
-        // (0, 0) at the centre, length 1 on the edge, pointing outwards (like the normal of a dome seen from above)
-        const toEdge = local.sub(dropCenter).div(dropRadius.max(0.0001)) // max: avoids divisions by 0
-
-        return { mask: dropMask.mul(dropPresence), toEdge }
-    }
-
-    // Color: what a drop shows. The sharp interior, upside down (a drop is a tiny lens), with a dark rim
-    private dropColor(interiorTexture: THREE.Texture, toEdge: Node<'vec2'>)
-    {
-        // screenUV.y goes down, the glass UV goes up: flip y so the lens flips the image on both axes
-        const flippedToEdge = vec2(toEdge.x, toEdge.y.negate())
-        // Minus = the lens flips the image: the top of the drop reads the room further down
-        const lensUV = screenUV.sub(flippedToEdge.mul(this.dropRefraction))
-        const color = texture(interiorTexture, lensUV).rgb
-
-        const rim = smoothstep(0.6, 1, length(toEdge)) // length(toEdge): 0 at the centre, 1 on the edge of the drop
-
-        return color.mul(float(1).sub(rim.mul(this.dropRimDarkness)))
-    }
-
-    //
-    // 3. WATER
+    // 2. WATER
     //
 
     // Draws the water ridge over the color
@@ -239,13 +167,5 @@ export class GlassMaterial {
         const color = texture(interiorTexture, lensUV).rgb
 
         return color.mul(float(1).sub(length(gradient).mul(this.waterRimDarkness)))
-    }
-
-    // Glass UV with the aspect corrected: a circle in this space is a circle on the glass. Used by the drops.
-    private glassUV()
-    {
-        const p = uv()
-        // Without this a drop of water would be wider than higher (the glass is wider than high, the UV is not)
-        return vec2(p.x.mul(this.aspect), p.y)
     }
 }

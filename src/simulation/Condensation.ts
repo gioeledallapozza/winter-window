@@ -3,6 +3,7 @@ import { clamp, dot, float, Fn, length, max, smoothstep, uniform, uv, vec2, vec4
 import { NodeMaterial, type Node, type TextureNode, type WebGPURenderer } from 'three/webgpu'
 import { PingPong } from './PingPong'
 import { MAX_DT } from '../config/simulation.ts'
+import type { DropSimulation } from './DropSimulation.ts'
 
 /** A brush segment in glass UV ([0, 1] on the glass). */
 export type GlassStroke = {
@@ -29,6 +30,9 @@ const sdSegment = Fn(([p, a, b]: [Node<'vec2'>, Node<'vec2'>, Node<'vec2'>]) => 
  * - g: water pushed aside by the finger, 1 = a lot, 0 = none
  */
 export class Condensation {
+
+    public readonly elapsed = uniform(0)
+
     private pingPong: PingPong
     private material: NodeMaterial
 
@@ -37,9 +41,9 @@ export class Condensation {
 
     private readonly radius = uniform(0.06)
     private readonly aspect = uniform(1)
-    private readonly elapsed = uniform(0)
+
     private readonly dt = uniform(0) // delta time
-    private readonly vel = uniform(0.2)
+    private readonly vel = uniform(0.15)
     private readonly texel = uniform(new THREE.Vector2(0, 0))
     private readonly numberTexel = uniform(4)
     private readonly regrowNoiseScale = uniform(3)
@@ -56,7 +60,8 @@ export class Condensation {
         return this.pingPong.textureNode
     }
 
-    constructor(resolution: number, glassAspect: number) {
+    constructor(resolution: number, glassAspect: number, dropSimulation: DropSimulation) 
+    {    
         // The long side gets the full resolution, the other one keeps the glass proportions
         const width = glassAspect >= 1 ? resolution : Math.round(resolution * glassAspect)
         const height = glassAspect >= 1 ? Math.round(resolution / glassAspect) : resolution
@@ -81,8 +86,10 @@ export class Condensation {
             // BRUSH: 0 where the finger cleans, 1 outside
             const mask = this.brushMask(scaledP)
 
+            const dropClearMask = dropSimulation.textureNode.sample(uv()).g.oneMinus() // g channel contains the condensate cleaning
+
             // NEW STATE
-            const newHumidity = this.updatedHumidity(humidity, scaledP).mul(mask)
+            const newHumidity = this.updatedHumidity(humidity, scaledP).mul(mask).mul(dropClearMask)
             const newWater = this.updatedWater(water, humidity, mask)
 
             return vec4(newHumidity, newWater, 0.0, 1.0)

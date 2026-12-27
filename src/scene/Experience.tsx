@@ -11,22 +11,33 @@ import { getCameraDistance, getCameraFov } from '../camera/cameraFraming.ts'
 import { InteriorPass } from '../render/InteriorPass.ts'
 import { CAMERA_TARGET, EYE_HEIGHT } from '../config/camera.ts'
 import { WINDOW_SIZE } from '../config/window.ts'
+import { DropSimulation } from '../simulation/DropSimulation.ts'
 
 export function Experience()
 {
     const { scene, camera, size, viewport } = useThree()
     const gl = useThree((state) => state.gl) as unknown as WebGPURenderer
 
+    const dropSimulation = useMemo(() => new DropSimulation(1024, WINDOW_SIZE.width / WINDOW_SIZE.height), [])
+
+    useEffect(() => {
+        // dropSimulation.clear(gl) we don't need it because update() already clears it
+
+        return () => dropSimulation.dispose()
+    }, [dropSimulation, gl])
+
+
     // StrictMode (dev only) runs this cleanup and then the effect again on the SAME object, already disposed.
     // It works because three's dispose() only frees GPU resources, which are recreated on the next use.
     // Rule: our dispose() methods must never make the object unusable (no null fields).
-    const condensation = useMemo(() => new Condensation(512, WINDOW_SIZE.width / WINDOW_SIZE.height), [])
+    const condensation = useMemo(() => new Condensation(512, WINDOW_SIZE.width / WINDOW_SIZE.height, dropSimulation), [])
    
     useEffect(() => {
         condensation.clear(gl)
 
         return () => condensation.dispose()
     }, [condensation, gl])
+
 
     // Pointer input on the canvas. attach/detach are symmetric, so StrictMode is handled correctly
     const pointers = useMemo(() => new Pointers(gl.domElement), [gl])
@@ -76,7 +87,9 @@ export function Experience()
             curr: screenToGlassUV(stroke.curr, camera, new THREE.Vector2()),
         }))
 
+        dropSimulation.update(gl, glassStrokes, delta)
         condensation.update(gl, glassStrokes, delta)
+        
         pointers.endFrame()
 
         gl.render(scene, camera)
@@ -85,7 +98,7 @@ export function Experience()
     return (
         <>
             <InteriorScene scene={interiorScene}/>
-            <ExteriorScene interiorTexture = {interiorPass.texture} condensation={condensation}/>
+            <ExteriorScene interiorTexture = {interiorPass.texture} condensation={condensation} dropSimulation={dropSimulation} />
         </>
     )
 }

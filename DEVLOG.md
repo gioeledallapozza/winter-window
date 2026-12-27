@@ -67,3 +67,11 @@ Colour: the room light behind it (blur3 × frostBacklight) plus a cold ambient t
 Tried clear ice spots between frost and condensation (sharp room through a wobbly lens with a light rim): not readable, and they took space from the finger wipe. Removed.
 Phone (Motorola): smooth.
 To do: big drops sliding with trails, fresnel reflection, cold tint, commit.
+
+### 2026-12-27 Sliding drops simulation
+Refactored micro-drops out of GlassMaterial into materials/glass/Drops.ts + config/glass/drops.ts (matching Frost).
+First tried procedural GPU sliding drops (stateless column grid), but without state drops couldn't be wiped by the finger, spawn from the pushed water ridge, or respect freshly wiped areas.
+Switched to DropSimulation.ts: up to 250 drops simulated on CPU (coalescence via area sum √(r₁² + r₂²), growth, stick-slip pauses, trail droplets, finger wipe/spawn, plus a 16×12 humidity grid so drops only grow/spawn where condensation exists). CPU handles ~200 interactive drops in <0.05 ms and avoids parallel coalescence/dynamic allocation issues on GPU + WebGL2 fallback; all pixel work stays on GPU.
+Rendered in a single InstancedMesh draw call to a 1024 RenderTarget with MaxEquation blending (R = parabolic dome 1 − r² for linear lens gradient, G = moving mask that clears Condensation). Fixed Y-flip on Motorola: Three's WebGPURenderer normalizes RenderTarget sampling to top-down UV on both WebGPU and WebGL2, so 1 − drop.y applies on both backends.
+Refactoring of Drops and bugfix/tuning on DropSimulation done with.
+To do: loader/intro screen, snow on the sill, quick ambient audio, credits page, final polish.
