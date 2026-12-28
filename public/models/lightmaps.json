@@ -1,0 +1,94 @@
+{
+  "encoding": "srgb",
+  "decode": "linear = textureSample(lightmap, uv1).rgb * scale  (texture in sRGB, flipY false)",
+  "images": {
+    "Exterior_ambient": {
+      "atlas": "Exterior",
+      "scale": 0.318,
+      "clipped_pct": 0.043,
+      "max": 0.362,
+      "files": {
+        "4096": "Exterior_ambient.ktx2",
+        "2048": "Exterior_ambient_2048.ktx2",
+        "1024": "Exterior_ambient_1024.ktx2"
+      }
+    },
+    "Exterior_fire": {
+      "atlas": "Exterior",
+      "scale": 0.809,
+      "clipped_pct": 0.035,
+      "max": 3.033,
+      "files": {
+        "4096": "Exterior_fire.ktx2",
+        "2048": "Exterior_fire_2048.ktx2",
+        "1024": "Exterior_fire_1024.ktx2"
+      }
+    },
+    "Room_ambient": {
+      "atlas": "Room",
+      "scale": 0.168,
+      "clipped_pct": 0.078,
+      "max": 0.37,
+      "files": {
+        "4096": "Room_ambient.ktx2",
+        "2048": "Room_ambient_2048.ktx2",
+        "1024": "Room_ambient_1024.ktx2"
+      }
+    },
+    "Room_fire": {
+      "atlas": "Room",
+      "scale": 2.39,
+      "clipped_pct": 0.249,
+      "max": 271.495,
+      "files": {
+        "4096": "Room_fire.ktx2",
+        "2048": "Room_fire_2048.ktx2",
+        "1024": "Room_fire_1024.ktx2"
+      }
+    },
+    "Room_tree": {
+      "atlas": "Room",
+      "scale": 0.625,
+      "clipped_pct": 0.048,
+      "max": 1.903,
+      "files": {
+        "4096": "Room_tree.ktx2",
+        "2048": "Room_tree_2048.ktx2",
+        "1024": "Room_tree_1024.ktx2"
+      }
+    },
+    "Tree_ambient": {
+      "atlas": "Tree",
+      "scale": 0.181,
+      "clipped_pct": 0.06,
+      "max": 0.964,
+      "files": {
+        "4096": "Tree_ambient.ktx2",
+        "2048": "Tree_ambient_2048.ktx2",
+        "1024": "Tree_ambient_1024.ktx2"
+      }
+    },
+    "Tree_fire": {
+      "atlas": "Tree",
+      "scale": 1.7,
+      "clipped_pct": 0.071,
+      "max": 36.69,
+      "files": {
+        "4096": "Tree_fire.ktx2",
+        "2048": "Tree_fire_2048.ktx2",
+        "1024": "Tree_fire_1024.ktx2"
+      }
+    },
+    "Tree_tree": {
+      "atlas": "Tree",
+      "scale": 0.86,
+      "clipped_pct": 0.781,
+      "max": 1120.791,
+      "files": {
+        "4096": "Tree_tree.ktx2",
+        "2048": "Tree_tree_2048.ktx2",
+        "1024": "Tree_tree_1024.ktx2"
+      }
+    }
+  }
+}

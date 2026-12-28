@@ -1,0 +1,1 @@
+export const INTERIOR_RESOLUTION_SCALE = 1.0 // with 0.5 the scene lots SOO bad, maybe after the glass it will look better, for now keep it full resolution
