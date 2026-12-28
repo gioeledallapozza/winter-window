@@ -33,7 +33,7 @@ export function InteriorScene({ scene }: {scene: THREE.Scene}) {
 
     const flames = useMemo(() => {
         return new Flames(lightmaps.intensity.fire)
-    }, [])
+    }, [lightmaps])
 
     useLayoutEffect(() => {
         bakedMaterials.apply(gltf.scene)
@@ -50,7 +50,7 @@ export function InteriorScene({ scene }: {scene: THREE.Scene}) {
         return () => {
             bakedMaterials.dispose()
         }
-    }, [gltf, bakedMaterials, flames])
+    }, [gltf, bakedMaterials, flames, lightmaps])
 
 
     useFrame((state) => {

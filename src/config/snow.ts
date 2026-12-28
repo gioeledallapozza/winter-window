@@ -18,4 +18,4 @@ export const SNOW = {
     colorCold: [0.55, 0.62, 0.75],
     colorWarm: [1.0, 0.6, 0.3],
     warmRadius: 0.5,
-}
+} as const

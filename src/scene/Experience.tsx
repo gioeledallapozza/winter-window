@@ -24,13 +24,13 @@ export function Experience()
         // dropSimulation.clear(gl) we don't need it because update() already clears it
 
         return () => dropSimulation.dispose()
-    }, [dropSimulation, gl])
+    }, [dropSimulation])
 
 
     // StrictMode (dev only) runs this cleanup and then the effect again on the SAME object, already disposed.
     // It works because three's dispose() only frees GPU resources, which are recreated on the next use.
     // Rule: our dispose() methods must never make the object unusable (no null fields).
-    const condensation = useMemo(() => new Condensation(512, WINDOW_SIZE.width / WINDOW_SIZE.height, dropSimulation), [])
+    const condensation = useMemo(() => new Condensation(512, WINDOW_SIZE.width / WINDOW_SIZE.height, dropSimulation), [dropSimulation])
    
     useEffect(() => {
         condensation.clear(gl)

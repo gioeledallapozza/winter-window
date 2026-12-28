@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { abs, color, float, mix, mx_noise_float, remap, smoothstep, time, uv, vec3 } from 'three/tsl';
-import { MeshBasicNodeMaterial, UniformNode } from "three/webgpu";
+import { MeshBasicNodeMaterial, type UniformNode } from "three/webgpu";
 import { FLAMES } from '../config/fire';
 
 export function createFlameMaterial(seed: number, fireIntensity: UniformNode<'float', number>) :  MeshBasicNodeMaterial

@@ -46,7 +46,7 @@ export function ExteriorScene({ interiorTexture, condensation, dropSimulation } 
     }, [glass])
 
     const snow = useMemo(() => {
-        return new Snow(snowCount)   
+        return new Snow(SNOW.countDesktop)   
     }, [])
 
     useLayoutEffect(() => {
