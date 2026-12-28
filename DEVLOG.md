@@ -73,5 +73,10 @@ Refactored micro-drops out of GlassMaterial into materials/glass/Drops.ts + conf
 First tried procedural GPU sliding drops (stateless column grid), but without state drops couldn't be wiped by the finger, spawn from the pushed water ridge, or respect freshly wiped areas.
 Switched to DropSimulation.ts: up to 250 drops simulated on CPU (coalescence via area sum √(r₁² + r₂²), growth, stick-slip pauses, trail droplets, finger wipe/spawn, plus a 16×12 humidity grid so drops only grow/spawn where condensation exists). CPU handles ~200 interactive drops in <0.05 ms and avoids parallel coalescence/dynamic allocation issues on GPU + WebGL2 fallback; all pixel work stays on GPU.
 Rendered in a single InstancedMesh draw call to a 1024 RenderTarget with MaxEquation blending (R = parabolic dome 1 − r² for linear lens gradient, G = moving mask that clears Condensation). Fixed Y-flip on Motorola: Three's WebGPURenderer normalizes RenderTarget sampling to top-down UV on both WebGPU and WebGL2, so 1 − drop.y applies on both backends.
-Refactoring of Drops and bugfix/tuning on DropSimulation done with.
+Refactoring of Drops and bugfix/tuning on DropSimulation done with AI support: to declare in the credits.
 To do: loader/intro screen, snow on the sill, quick ambient audio, credits page, final polish.
+
+### 2026-12-28 Loader, hint and credits
+Added atmospheric full-screen Loader (THREE.DefaultLoadingManager monotonic progress up to 95%, then waits 2 rendered WebGPU frames via Experience onReady before hitting 100% and fading out).
+Added Overlay with "Wipe the glass" hint (fades out on first pointerdown) and a discrete Credits button/modal listing all 3D assets, Poly Haven textures and AI disclosure (synced with CREDITS.md). Updated page title and meta description.
+Project feature-complete and ready for final submission.

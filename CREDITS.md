@@ -13,6 +13,14 @@
 | Fancy Picture Frame 01 | Rob Tuytel, Rico Cilliers | [Poly Haven](https://polyhaven.com/a/fancy_picture_frame_01) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Wicker Basket 01 | Kuutti Siitonen | [Poly Haven](https://polyhaven.com/a/wicker_basket_01) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
-Fireplace, grate, logs and room: modelled by me.
+Fireplace, grate, logs, window and room: modelled by me.
 
 Models were modified (decimated, recoloured, rescaled) and their lighting baked into lightmaps.
+
+## Textures
+
+- [Poly Haven](https://polyhaven.com) — [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## AI Disclosure
+
+AI tools (Claude / Gemini) were used as learning support, for Blender baking scripts, refactoring (`GlassMaterial`, `Condensation`, `Drops`), and minor bugfixing/tuning.
