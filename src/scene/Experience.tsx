@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { type WebGPURenderer } from 'three/webgpu'
 import { InteriorScene } from './interior/InteriorScene.tsx'
@@ -13,10 +13,13 @@ import { CAMERA_TARGET, EYE_HEIGHT } from '../config/camera.ts'
 import { WINDOW_SIZE } from '../config/window.ts'
 import { DropSimulation } from '../simulation/DropSimulation.ts'
 
-export function Experience()
+export function Experience({ onReady } : { onReady: () => void })
 {
     const { scene, camera, size, viewport } = useThree()
     const gl = useThree((state) => state.gl) as unknown as WebGPURenderer
+
+    const readyFrames = useRef(0)
+    const readyFired = useRef(false)
 
     const dropSimulation = useMemo(() => new DropSimulation(1024, WINDOW_SIZE.width / WINDOW_SIZE.height), [])
 
@@ -93,6 +96,14 @@ export function Experience()
         pointers.endFrame()
 
         gl.render(scene, camera)
+
+        if (!readyFired.current) {
+            readyFrames.current++
+            if (readyFrames.current >= 2) {
+                readyFired.current = true
+                onReady()
+            }
+        }
     }, 1)
 
     return (
