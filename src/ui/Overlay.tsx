@@ -18,10 +18,34 @@ const MODEL_CREDITS: ModelCredit[] = [
     { title: 'Wicker Basket 01', author: 'Kuutti Siitonen', license: 'CC0', url: 'https://polyhaven.com/a/wicker_basket_01' },
 ]
 
+// Function to retrive if there is a pointer (desktop) or not
+function getHasFinePointer(): boolean {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return false
+    }
+    return window.matchMedia('(pointer: fine)').matches
+}
+
 export function Overlay()
 {
     const [hintVisible, setHintVisible] = useState(true)
     const [creditsOpen, setCreditsOpen] = useState(false)
+    const [hasFinePointer, setHasFinePointer] = useState(getHasFinePointer)
+
+    // Tracks pointer precision (e.g. desktop mouse vs. touch/hybrid devices)
+    useEffect(() => {
+        if (typeof window.matchMedia !== 'function') return
+
+        const mediaQuery = window.matchMedia('(pointer: fine)')
+        const updatePointer = () => setHasFinePointer(mediaQuery.matches)
+
+        updatePointer()
+        mediaQuery.addEventListener('change', updatePointer)
+
+        return () => {
+            mediaQuery.removeEventListener('change', updatePointer)
+        }
+    }, [])
 
     // Disappears upon the first touch/click anywhere on the window
     useEffect(() => {
@@ -53,7 +77,9 @@ export function Overlay()
                 className={hintVisible ? 'overlay__hint' : 'overlay__hint overlay__hint--hidden'}
                 aria-hidden={!hintVisible}
             >
-                Wipe the glass
+                {hasFinePointer
+                    ? 'Wipe to clear · Scroll to zoom · Right-drag to look'
+                    : 'Wipe the glass'}
             </div>
 
             <button

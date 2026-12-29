@@ -12,6 +12,7 @@ import { InteriorPass } from '../render/InteriorPass.ts'
 import { CAMERA_TARGET, EYE_HEIGHT } from '../config/camera.ts'
 import { WINDOW_SIZE } from '../config/window.ts'
 import { DropSimulation } from '../simulation/DropSimulation.ts'
+import { CameraRig } from '../camera/CameraRig.ts'
 
 export function Experience({ onReady } : { onReady: () => void })
 {
@@ -51,6 +52,18 @@ export function Experience({ onReady } : { onReady: () => void })
         return () => pointers.detach()
     }, [pointers])
 
+    // Camera controls with right Click and zoom
+    const cameraRig = useMemo(() => new CameraRig(gl.domElement), [gl])
+
+    useEffect(() => {
+        cameraRig.attach()
+
+        return () => cameraRig.detach()
+    }, [pointers])
+
+    // Base camera distance
+    const baseDistance = useMemo(() => getCameraDistance(), [])
+
     // Create the interior scene used to render the interior on a RenderTarget 
     // (that after we will use as a texture for the glass)
     const interiorScene = useMemo(() => new THREE.Scene(), [])
@@ -70,10 +83,10 @@ export function Experience({ onReady } : { onReady: () => void })
 
     // Update camera settings
     useEffect(() => {
-        const cameraDistance = getCameraDistance()
-
-        camera.position.set(0, EYE_HEIGHT, cameraDistance)
-        camera.lookAt(...CAMERA_TARGET)
+        // Now controlled by CameraRig class
+        // const cameraDistance = getCameraDistance()
+        // camera.position.set(0, EYE_HEIGHT, cameraDistance)
+        // camera.lookAt(...CAMERA_TARGET)
 
         const perspectiveCamera = camera as THREE.PerspectiveCamera
         // eslint-disable-next-line react-hooks/immutability
@@ -82,6 +95,8 @@ export function Experience({ onReady } : { onReady: () => void })
     }, [camera, viewport.aspect])
     
     useFrame((_, delta) => {
+        cameraRig.update(camera, baseDistance, delta)
+
         interiorPass.render(gl, interiorScene, camera)
 
         // Screen (NDC) → glass UV: Experience is the only place that knows the screen is looking at the glass
