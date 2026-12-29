@@ -9,7 +9,6 @@ import { Pointers } from '../input/pointers.ts'
 import { screenToGlassUV } from '../input/screenToGlassUV.ts'
 import { getCameraDistance, getCameraFov } from '../camera/cameraFraming.ts'
 import { InteriorPass } from '../render/InteriorPass.ts'
-import { CAMERA_TARGET, EYE_HEIGHT } from '../config/camera.ts'
 import { WINDOW_SIZE } from '../config/window.ts'
 import { DropSimulation } from '../simulation/DropSimulation.ts'
 import { CameraRig } from '../camera/CameraRig.ts'
@@ -59,7 +58,7 @@ export function Experience({ onReady } : { onReady: () => void })
         cameraRig.attach()
 
         return () => cameraRig.detach()
-    }, [pointers])
+    }, [cameraRig])
 
     // Base camera distance
     const baseDistance = useMemo(() => getCameraDistance(), [])

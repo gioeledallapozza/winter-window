@@ -39,7 +39,6 @@ export function Overlay()
         const mediaQuery = window.matchMedia('(pointer: fine)')
         const updatePointer = () => setHasFinePointer(mediaQuery.matches)
 
-        updatePointer()
         mediaQuery.addEventListener('change', updatePointer)
 
         return () => {

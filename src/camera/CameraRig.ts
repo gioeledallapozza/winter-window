@@ -47,6 +47,7 @@ export class CameraRig {
         this.domElement.removeEventListener('contextmenu', this.handleContextMenu)
         this.domElement.removeEventListener('wheel', this.handleWheel)
         this.domElement.removeEventListener('pointerdown', this.handlePointerDown)
+        this.domElement.removeEventListener('pointermove', this.handlePointerMove)
         this.domElement.removeEventListener('pointerup', this.handlePointerUp)
         this.domElement.removeEventListener('pointercancel', this.handlePointerUp)
     }
